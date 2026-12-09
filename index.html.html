@@ -1,0 +1,2094 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Absensi Guru - MIS Islamiyah Pariaman</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Leaflet CSS & JS for Interactive Map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <!-- QRCode.js for Generating Madrasah QR -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        madrasah: {
+                            green: '#6BCB4A',
+                            emerald: '#10B981',
+                            dark: '#065F46',
+                            gold: '#F4E44E',
+                            yellow: '#FACC15'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #F1F5F9;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        h1, h2, h3, .font-display {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8;
+        }
+        /* Mobile Phone Frame Shadow & Styling */
+        .phone-frame {
+            box-shadow: 0 25px 50px -12px rgba(6, 95, 70, 0.22), 0 0 0 10px #1E293B, 0 0 0 12px #334155;
+        }
+        /* QR Scanner Laser Animation */
+        @keyframes scanLine {
+            0% { top: 10%; opacity: 0.2; }
+            50% { top: 85%; opacity: 1; }
+            100% { top: 10%; opacity: 0.2; }
+        }
+        .qr-laser {
+            animation: scanLine 2.2s infinite ease-in-out;
+        }
+        /* Leaflet z-index fix inside modals/cards */
+        .leaflet-container {
+            z-index: 10 !important;
+            font-family: 'Inter', sans-serif !important;
+        }
+        /* Print styles for QR Poster */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printable-qr-area, #printable-qr-area * {
+                visibility: visible;
+            }
+            #printable-qr-area {
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background: white !important;
+                padding: 2rem;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-emerald-500 selection:text-white">
+
+    <!-- SVG LOGO TEMPLATE (Hidden, cloned via JS for crisp vector everywhere) -->
+    <template id="madrasah-logo-tpl">
+        <svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg" class="w-full h-full drop-shadow-sm">
+            <defs>
+                <!-- Curved path for MADRASAH IBTIDAIYAH -->
+                <path id="topCurveText" d="M 48,148 A 104,104 0 0,1 252,148" fill="none" />
+            </defs>
+            <!-- Outer Pentagon Background -->
+            <polygon points="150,10 288,110 235,278 65,278 12,110" fill="#6BCB4A" stroke="#4EA832" stroke-width="3" stroke-linejoin="round"/>
+            <!-- Double Yellow Inner Border -->
+            <polygon points="150,19 278,113 229,270 71,270 22,113" fill="none" stroke="#F4E44E" stroke-width="4.5" stroke-linejoin="round"/>
+            <polygon points="150,26 270,116 223,263 77,263 30,116" fill="none" stroke="#F4E44E" stroke-width="2" stroke-linejoin="round"/>
+            
+            <!-- Curved Top Text: MADRASAH IBTIDAIYAH -->
+            <text fill="#111827" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-weight="800" font-size="18.5" letter-spacing="1.2">
+                <textPath href="#topCurveText" startOffset="50%" text-anchor="middle">MADRASAH IBTIDAIYAH</textPath>
+            </text>
+
+            <!-- Arabic Calligraphy "الله" (Allah) in White -->
+            <g transform="translate(150, 102)" fill="#FFFFFF" stroke="#1E293B" stroke-width="0.6">
+                <!-- Tasydid & Dammah -->
+                <path d="M -8,-34 Q -5,-39 -2,-34 Q 1,-39 4,-34" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+                <circle cx="-2" cy="-42" r="2.2" fill="#FFFFFF"/>
+                <!-- Alif (right vertical) -->
+                <path d="M 22,-28 L 22,8 C 22,11 26,11 26,8 L 26,-28 C 26,-31 22,-31 22,-28 Z"/>
+                <!-- Lam-Lam-Ha body -->
+                <path d="M 10,-26 L 10,6 L -3,6 L -3,-24 L -8,-24 L -8,6 L -19,6 C -26,6 -30,1 -30,-5 C -30,-11 -24,-14 -18,-12 L -18,-7 C -21,-8 -24,-7 -24,-4 C -24,-1 -21,1 -17,1 L 14,1 L 14,-26 Z"/>
+            </g>
+
+            <!-- Open Book & Pen (Kalam) in Yellow/Gold -->
+            <g transform="translate(150, 168)">
+                <!-- Outer Book Cover -->
+                <path d="M -56,-22 L -4,-16 L 0,-12 L 4,-16 L 56,-22 L 62,24 L 4,29 L 0,33 L -4,29 L -62,24 Z" fill="#F4E44E" stroke="#365314" stroke-width="2" stroke-linejoin="round"/>
+                <!-- Inner Pages Left -->
+                <path d="M -50,-26 L -3,-19 L -3,23 L -54,18 Z" fill="#FEF08A" stroke="#365314" stroke-width="1.8" stroke-linejoin="round"/>
+                <!-- Inner Pages Right -->
+                <path d="M 50,-26 L 3,-19 L 3,23 L 54,18 Z" fill="#FEF08A" stroke="#365314" stroke-width="1.8" stroke-linejoin="round"/>
+                <!-- Center Spine -->
+                <line x1="0" y1="-18" x2="0" y2="28" stroke="#365314" stroke-width="2"/>
+                <!-- Decorative Page Lines -->
+                <path d="M -42,-14 L -12,-10 M -43,-5 L -12,-1 M -44,4 L -12,8" stroke="#65A30D" stroke-width="1.5" stroke-linecap="round"/>
+                <path d="M 42,-14 L 12,-10 M 43,-5 L 12,-1 M 44,4 L 12,8" stroke="#65A30D" stroke-width="1.5" stroke-linecap="round"/>
+                
+                <!-- Pen / Kalam writing on book -->
+                <g transform="translate(14, -18) rotate(32)">
+                    <rect x="-3" y="-32" width="6" height="44" rx="2" fill="#F4E44E" stroke="#1E293B" stroke-width="1.8"/>
+                    <polygon points="-3,12 3,12 0,22" fill="#1E293B"/>
+                    <line x1="-3" y1="-22" x2="3" y2="-22" stroke="#1E293B" stroke-width="1.5"/>
+                </g>
+            </g>
+
+            <!-- White Ribbon Banner: ISLAMIYAH -->
+            <g transform="translate(150, 215)">
+                <!-- Ribbon Tails -->
+                <polygon points="-86,-7 -66,-7 -66,11 -86,11 -79,2" fill="#E2E8F0" stroke="#1E293B" stroke-width="1.8" stroke-linejoin="round"/>
+                <polygon points="86,-7 66,-7 66,11 86,11 79,2" fill="#E2E8F0" stroke="#1E293B" stroke-width="1.8" stroke-linejoin="round"/>
+                <!-- Main Ribbon Box -->
+                <rect x="-70" y="-11" width="140" height="22" rx="2" fill="#FFFFFF" stroke="#1E293B" stroke-width="2"/>
+                <text x="0" y="5" text-anchor="middle" fill="#111827" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-weight="800" font-size="15.5" letter-spacing="1.5">ISLAMIYAH</text>
+            </g>
+
+            <!-- Bottom Text: PARIAMAN -->
+            <text x="150" y="253" text-anchor="middle" fill="#111827" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-weight="900" font-size="23" letter-spacing="1.8">PARIAMAN</text>
+        </svg>
+    </template>
+
+    <!-- TOP INTEGRATED NAVIGATION BAR (ROLE SWITCHER) -->
+    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col sm:flex-row items-center justify-between py-2.5 sm:h-16 gap-2">
+                <!-- Brand Identity -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 shrink-0 logo-container"></div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight leading-none">MIS Islamiyah Pariaman</h1>
+                            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                E-Absensi v2.5
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-0.5">Sistem Presensi Digital & Monitoring Tenaga Pendidik</p>
+                    </div>
+                </div>
+
+                <!-- Role Mode Switcher -->
+                <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80 w-full sm:w-auto justify-center">
+                    <button id="btn-mode-mobile" onclick="switchAppMode('mobile')" class="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all duration-200 bg-emerald-600 text-white shadow-sm">
+                        <i data-lucide="smartphone" class="w-4 h-4"></i>
+                        <span>Aplikasi Mobile Guru</span>
+                    </button>
+                    <button id="btn-mode-admin" onclick="switchAppMode('admin')" class="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all duration-200 text-slate-600 hover:text-slate-900">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                        <span>Panel Admin & Monitoring</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- TOAST NOTIFICATION CONTAINER -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ===================================================================== -->
+    <!-- MODE 1: APLIKASI MOBILE ABSENSI GURU                                  -->
+    <!-- ===================================================================== -->
+    <main id="view-mobile" class="max-w-7xl mx-auto px-4 py-6 sm:py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            
+            <!-- Left Helper / Info Panel (Visible on Desktop to explain & test features easily) -->
+            <div class="lg:col-span-5 space-y-5 order-2 lg:order-1">
+                <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
+                            <i data-lucide="sparkles" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h2 class="font-bold text-slate-900 text-base">Simulasi Perangkat Guru</h2>
+                            <p class="text-xs text-slate-500">Uji coba langsung fitur GPS, Kamera & QR Code</p>
+                        </div>
+                    </div>
+
+                    <!-- Pilih Akun Guru Aktif -->
+                    <div class="mb-4">
+                        <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Pilih Akun Guru (Login Simulasi)</label>
+                        <select id="mobile-teacher-select" onchange="onTeacherSwitch()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none transition">
+                            <!-- Populated by JS -->
+                        </select>
+                    </div>
+
+                    <!-- Kontrol Simulasi GPS Geofencing -->
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                                <i data-lucide="map-pin" class="w-4 h-4 text-emerald-600"></i>
+                                Kontrol Uji Lokasi GPS
+                            </span>
+                            <span id="sim-gps-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Dalam Radius</span>
+                        </div>
+                        <p class="text-xs text-slate-500 leading-relaxed">
+                            Titik pusat madrasah berada di <strong>MIS Islamiyah Pariaman</strong> (Radius Geofencing: <strong>100 meter</strong>).
+                        </p>
+                        <div class="grid grid-cols-3 gap-2 pt-1">
+                            <button onclick="setSimulatedLocation('school')" class="px-2.5 py-2 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-sm">
+                                📍 Di Madrasah
+                            </button>
+                            <button onclick="setSimulatedLocation('outside')" class="px-2.5 py-2 rounded-lg text-xs font-semibold bg-amber-500 text-white hover:bg-amber-600 transition shadow-sm">
+                                🚗 Luar Radius
+                            </button>
+                            <button onclick="useRealBrowserGPS()" class="px-2.5 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition">
+                                🛰️ GPS Asli
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Info Sinkronisasi Admin -->
+                    <div class="mt-4 p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200/70 flex items-start gap-3">
+                        <i data-lucide="refresh-cw" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
+                        <div class="text-xs text-emerald-900 leading-relaxed">
+                            Setiap aktivitas <strong>Absen Masuk, Absen Pulang, Scan QR,</strong> maupun <strong>Pengajuan Izin/Sakit</strong> otomatis tersimpan dan langsung muncul di tab <strong>Panel Admin & Monitoring</strong>.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- QR Code Harian Preview Card (Untuk memudahkan testing Scan QR) -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-center justify-between gap-4">
+                    <div>
+                        <span class="inline-block text-[11px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-md border border-emerald-200 mb-1.5">QR Code Madrasah Hari Ini</span>
+                        <h3 class="font-bold text-slate-900 text-sm">Token: <span id="helper-qr-token" class="font-mono text-emerald-700">MIS-PRM-2026</span></h3>
+                        <p class="text-xs text-slate-500 mt-1">Gunakan tab <strong>Scan QR</strong> di layar HP untuk memindai kode ini atau klik tombol simulasi scan.</p>
+                    </div>
+                    <div id="helper-qr-box" class="w-20 h-20 p-1.5 bg-white border border-slate-200 rounded-xl shrink-0 flex items-center justify-center"></div>
+                </div>
+            </div>
+
+            <!-- Right / Center: MOBILE APP FRAME -->
+            <div class="lg:col-span-7 flex justify-center order-1 lg:order-2">
+                <div class="w-full max-w-[420px] bg-slate-50 rounded-[2.6rem] phone-frame overflow-hidden border border-slate-200 flex flex-col min-h-[780px] relative">
+                    
+                    <!-- Mobile Top Status Bar -->
+                    <div class="bg-emerald-800 text-white/90 px-6 pt-3 pb-1 flex items-center justify-between text-[11px] font-semibold">
+                        <span id="phone-status-time">07:15</span>
+                        <div class="w-24 h-4 bg-slate-900 rounded-full mx-auto"></div>
+                        <div class="flex items-center gap-1.5">
+                            <i data-lucide="wifi" class="w-3.5 h-3.5"></i>
+                            <i data-lucide="battery-full" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+
+                    <!-- Mobile App Header (Islamic Emerald Gradient + Madrasah Logo) -->
+                    <div class="bg-gradient-to-br from-emerald-700 via-emerald-600 to-teal-700 text-white px-5 pt-3 pb-6 rounded-b-[2rem] shadow-md relative overflow-hidden">
+                        <!-- Decorative Islamic Geometric Pattern Overlay -->
+                        <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-white/10 blur-xl pointer-events-none"></div>
+                        <div class="absolute -left-10 bottom-0 w-28 h-28 rounded-full bg-yellow-300/15 blur-lg pointer-events-none"></div>
+
+                        <!-- Madrasah Top Title -->
+                        <div class="flex items-center justify-between mb-4 relative z-10">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-11 h-11 bg-white/95 rounded-2xl p-1 shadow-md logo-container"></div>
+                                <div>
+                                    <p class="text-[10px] uppercase tracking-widest text-emerald-100 font-semibold">Presensi Digital</p>
+                                    <h2 class="font-display font-extrabold text-sm tracking-tight text-white">MIS ISLAMIYAH PARIAMAN</h2>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <div id="mobile-live-clock" class="font-display font-extrabold text-lg leading-none tracking-tight text-yellow-300">07:15:00</div>
+                                <div id="mobile-live-date" class="text-[10px] text-emerald-100 mt-1">Rabu, 9 Des 2026</div>
+                            </div>
+                        </div>
+
+                        <!-- Teacher Greeting & Today Status Card -->
+                        <div class="bg-white/15 backdrop-blur-md border border-white/20 rounded-2xl p-3.5 relative z-10">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-3">
+                                    <div id="mobile-teacher-avatar" class="w-11 h-11 rounded-full bg-yellow-300 text-emerald-950 font-extrabold text-sm flex items-center justify-center border-2 border-white shadow-sm shrink-0">
+                                        AF
+                                    </div>
+                                    <div>
+                                        <p class="text-[11px] text-emerald-100">Assalamu'alaikum,</p>
+                                        <h3 id="mobile-teacher-name" class="font-bold text-sm text-white leading-snug">Ust. Ahmad Fauzi, S.Pd.I</h3>
+                                        <p id="mobile-teacher-role" class="text-[11px] text-emerald-100/90">Guru Kelas VI • NIP. 19880412...</p>
+                                    </div>
+                                </div>
+                                <div id="mobile-today-badge" class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-white text-emerald-800 shadow-sm shrink-0">
+                                    Belum Absen
+                                </div>
+                            </div>
+
+                            <!-- Jam Masuk & Pulang Mini Summary -->
+                            <div class="grid grid-cols-2 gap-2 mt-3 pt-2.5 border-t border-white/15 text-xs">
+                                <div class="flex items-center justify-between bg-black/15 rounded-xl px-3 py-1.5">
+                                    <span class="text-emerald-100 text-[11px]">Masuk</span>
+                                    <span id="mobile-check-in-time" class="font-bold text-white">--:--</span>
+                                </div>
+                                <div class="flex items-center justify-between bg-black/15 rounded-xl px-3 py-1.5">
+                                    <span class="text-emerald-100 text-[11px]">Pulang</span>
+                                    <span id="mobile-check-out-time" class="font-bold text-white">--:--</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Mobile Navigation Sub-Tabs -->
+                    <div class="px-4 -mt-3.5 relative z-20">
+                        <div class="bg-white rounded-2xl p-1.5 shadow-md border border-slate-100 grid grid-cols-3 gap-1">
+                            <button onclick="switchMobileTab('absen')" id="mtab-absen" class="py-2 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 bg-emerald-600 text-white shadow-sm transition">
+                                <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                                <span>Absensi</span>
+                            </button>
+                            <button onclick="switchMobileTab('izin')" id="mtab-izin" class="py-2 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-50 transition">
+                                <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                                <span>Izin / Sakit</span>
+                            </button>
+                            <button onclick="switchMobileTab('riwayat')" id="mtab-riwayat" class="py-2 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-50 transition">
+                                <i data-lucide="history" class="w-3.5 h-3.5"></i>
+                                <span>Riwayat</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Mobile Content Scrollable Area -->
+                    <div class="p-4 flex-1 overflow-y-auto space-y-4">
+                        
+                        <!-- TAB 1: ABSENSI (GPS MAP + CAMERA / QR) -->
+                        <div id="mobile-content-absen" class="space-y-4">
+                            
+                            <!-- Interactive GPS Map Card -->
+                            <div class="bg-white rounded-2xl p-3 border border-slate-200/90 shadow-sm">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                                        <i data-lucide="navigation" class="w-3.5 h-3.5 text-emerald-600"></i>
+                                        Lokasi GPS Pariaman
+                                    </span>
+                                    <span id="mobile-distance-pill" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                                        18 m dari Madrasah
+                                    </span>
+                                </div>
+                                
+                                <!-- Leaflet Map Container -->
+                                <div id="mobile-map" class="w-full h-36 rounded-xl overflow-hidden border border-slate-200 relative"></div>
+                                
+                                <div class="flex items-center justify-between mt-2 text-[11px] text-slate-500">
+                                    <span id="mobile-coords-text" class="font-mono">-0.62542, 100.12015</span>
+                                    <span id="mobile-geofence-status" class="font-semibold text-emerald-600 flex items-center gap-1">
+                                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Dalam Radius
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- Method Switcher: Selfie GPS vs Scan QR -->
+                            <div class="bg-white rounded-2xl p-3.5 border border-slate-200/90 shadow-sm space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-bold text-slate-800">Metode Verifikasi</span>
+                                    <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+                                        <button id="btn-method-selfie" onclick="switchVerifyMethod('selfie')" class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-white text-emerald-700 shadow-sm transition">
+                                            📸 Kamera Selfie
+                                        </button>
+                                        <button id="btn-method-qr" onclick="switchVerifyMethod('qr')" class="px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-600 hover:text-slate-900 transition">
+                                            📱 Scan QR Code
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- VIEW A: CAMERA SELFIE -->
+                                <div id="verify-selfie-box" class="space-y-2.5">
+                                    <div class="relative w-full h-48 bg-slate-900 rounded-xl overflow-hidden flex items-center justify-center border border-slate-200">
+                                        <video id="camera-video" autoplay playsinline muted class="w-full h-full object-cover hidden transform -scale-x-100"></video>
+                                        <img id="captured-photo-preview" alt="Selfie Guru" class="w-full h-full object-cover hidden" />
+                                        
+                                        <!-- Placeholder / Fallback before camera starts -->
+                                        <div id="camera-placeholder" class="text-center p-4 text-slate-300">
+                                            <div class="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center mx-auto mb-2">
+                                                <i data-lucide="camera" class="w-6 h-6 text-emerald-400"></i>
+                                            </div>
+                                            <p class="text-xs font-medium text-white">Kamera Siap Digunakan</p>
+                                            <p class="text-[11px] text-slate-400 mt-0.5">Klik tombol di bawah untuk mengaktifkan kamera atau ambil foto bukti</p>
+                                        </div>
+
+                                        <!-- Watermark Timestamp Overlay -->
+                                        <div id="camera-watermark" class="hidden absolute bottom-2 left-2 right-2 bg-black/60 backdrop-blur-sm text-white text-[10px] px-2.5 py-1 rounded-lg flex justify-between items-center">
+                                            <span>MIS Islamiyah Pariaman</span>
+                                            <span id="watermark-time" class="font-mono text-yellow-300">07:15:00</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="flex gap-2">
+                                        <button type="button" id="btn-start-camera" onclick="startCamera()" class="flex-1 py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                                            <i data-lucide="video" class="w-3.5 h-3.5 text-emerald-600"></i>
+                                            <span>Buka Kamera</span>
+                                        </button>
+                                        <button type="button" id="btn-capture-photo" onclick="captureSelfie()" class="flex-1 py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                                            <i data-lucide="aperture" class="w-3.5 h-3.5"></i>
+                                            <span id="capture-btn-label">Ambil Foto</span>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- VIEW B: QR CODE SCANNER -->
+                                <div id="verify-qr-box" class="hidden space-y-2.5">
+                                    <div class="relative w-full h-48 bg-slate-900 rounded-xl overflow-hidden flex flex-col items-center justify-center border border-slate-700">
+                                        <!-- Scanner Frame Overlay -->
+                                        <div class="w-36 h-36 border-2 border-emerald-400 rounded-2xl relative flex items-center justify-center">
+                                            <div class="absolute left-2 right-2 h-0.5 bg-emerald-400 shadow-[0_0_8px_#34D399] qr-laser"></div>
+                                            <i data-lucide="qr-code" class="w-16 h-16 text-white/25"></i>
+                                        </div>
+                                        <p id="qr-scan-status-text" class="text-[11px] text-emerald-300 font-medium mt-2.5">Arahkan kamera ke QR Code Madrasah</p>
+                                    </div>
+                                    <button type="button" onclick="simulateQRScanSuccess()" class="w-full py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold flex items-center justify-center gap-2 transition">
+                                        <i data-lucide="scan-line" class="w-4 h-4 text-emerald-600"></i>
+                                        <span>Simulasi Scan QR Madrasah (MIS-PRM-2026)</span>
+                                    </button>
+                                </div>
+
+                                <!-- Action Buttons: Absen Masuk & Absen Pulang -->
+                                <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-100">
+                                    <button onclick="submitAttendance('masuk')" class="py-3 px-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-xs shadow-md shadow-emerald-600/20 flex items-center justify-center gap-1.5 transition active:scale-[0.98]">
+                                        <i data-lucide="log-in" class="w-4 h-4"></i>
+                                        <span>Absen Masuk</span>
+                                    </button>
+                                    <button onclick="submitAttendance('pulang')" class="py-3 px-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs shadow-md flex items-center justify-center gap-1.5 transition active:scale-[0.98]">
+                                        <i data-lucide="log-out" class="w-4 h-4 text-yellow-300"></i>
+                                        <span>Absen Pulang</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB 2: PENGAJUAN IZIN / SAKIT / DINAS -->
+                        <div id="mobile-content-izin" class="hidden space-y-4">
+                            <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm space-y-3.5">
+                                <div class="flex items-center gap-2.5 pb-2 border-b border-slate-100">
+                                    <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
+                                        <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="font-bold text-xs text-slate-900">Form Ketidakhadiran / Dinas</h3>
+                                        <p class="text-[11px] text-slate-500">Keterangan otomatis tercatat ke Admin</p>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Jenis Keterangan</label>
+                                    <div class="grid grid-cols-3 gap-2">
+                                        <label class="cursor-pointer">
+                                            <input type="radio" name="leave_type" value="Sakit" checked class="peer sr-only">
+                                            <div class="text-center py-2 px-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-rose-50 peer-checked:border-rose-500 peer-checked:text-rose-700 transition">
+                                                🤒 Sakit
+                                            </div>
+                                        </label>
+                                        <label class="cursor-pointer">
+                                            <input type="radio" name="leave_type" value="Izin" class="peer sr-only">
+                                            <div class="text-center py-2 px-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-amber-50 peer-checked:border-amber-500 peer-checked:text-amber-700 transition">
+                                                📩 Izin
+                                            </div>
+                                        </label>
+                                        <label class="cursor-pointer">
+                                            <input type="radio" name="leave_type" value="Dinas" class="peer sr-only">
+                                            <div class="text-center py-2 px-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-sky-50 peer-checked:border-sky-500 peer-checked:text-sky-700 transition">
+                                                🏛️ Dinas
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Alasan / Keterangan Lengkap</label>
+                                    <textarea id="leave-reason" rows="3" placeholder="Contoh: Demam dan harus istirahat sesuai saran dokter / Menghadiri KKG di Kemenag Kota Pariaman..." class="w-full rounded-xl border border-slate-300 p-2.5 text-xs focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none"></textarea>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Lampiran Surat / Bukti (Opsional)</label>
+                                    <input type="file" id="leave-attachment" accept="image/*,.pdf" class="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100">
+                                </div>
+
+                                <button onclick="submitLeaveRequest()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md transition flex items-center justify-center gap-2">
+                                    <i data-lucide="send" class="w-4 h-4"></i>
+                                    <span>Kirim Pengajuan ke Kepala Madrasah</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- TAB 3: RIWAYAT ABSENSI PRIBADI -->
+                        <div id="mobile-content-riwayat" class="hidden space-y-3">
+                            <div class="flex items-center justify-between">
+                                <h3 class="font-bold text-xs text-slate-800 uppercase tracking-wider">Log Kehadiran Guru</h3>
+                                <span id="mobile-history-count" class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">0 Catatan</span>
+                            </div>
+                            <div id="mobile-history-list" class="space-y-2.5">
+                                <!-- Populated by JS -->
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Mobile Bottom Home Indicator -->
+                    <div class="bg-white py-2 flex justify-center border-t border-slate-100">
+                        <div class="w-28 h-1 bg-slate-300 rounded-full"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- MODE 2: APLIKASI ADMIN & MONITORING DASHBOARD                         -->
+    <!-- ===================================================================== -->
+    <main id="view-admin" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+        
+        <!-- Admin Top Banner & Quick Controls -->
+        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+                <div class="w-14 h-14 shrink-0 logo-container"></div>
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Dashboard Monitoring Kehadiran</h2>
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Admin Tata Usaha</span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-0.5">MIS Islamiyah Pariaman • Rekapitulasi Real-time Guru & Tenaga Kependidikan</p>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-wrap items-center gap-2.5">
+                <button onclick="openQRPosterModal()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm flex items-center gap-2 transition">
+                    <i data-lucide="qr-code" class="w-4 h-4"></i>
+                    <span>QR Code Harian</span>
+                </button>
+                <button onclick="openManageTeachersModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold shadow-sm flex items-center gap-2 transition">
+                    <i data-lucide="users" class="w-4 h-4 text-yellow-300"></i>
+                    <span>Data Guru</span>
+                </button>
+                <button onclick="exportAttendanceCSV()" class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs sm:text-sm font-bold flex items-center gap-2 transition">
+                    <i data-lucide="download" class="w-4 h-4 text-emerald-600"></i>
+                    <span>Ekspor CSV</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- KPI Summary Cards -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 sm:gap-4">
+            <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold text-slate-500">Total Guru</span>
+                    <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">
+                        <i data-lucide="users" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div id="kpi-total" class="text-2xl font-extrabold text-slate-900">0</div>
+                <p class="text-[11px] text-slate-400 mt-0.5">Tenaga Pendidik Aktif</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 border border-emerald-200/80 shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold text-emerald-700">Hadir Tepat Waktu</span>
+                    <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                        <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div id="kpi-hadir" class="text-2xl font-extrabold text-emerald-600">0</div>
+                <p class="text-[11px] text-emerald-600/80 mt-0.5">Masuk ≤ 07:30 WIB</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 border border-amber-200/80 shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold text-amber-700">Terlambat</span>
+                    <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
+                        <i data-lucide="clock" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div id="kpi-terlambat" class="text-2xl font-extrabold text-amber-600">0</div>
+                <p class="text-[11px] text-amber-600/80 mt-0.5">Masuk > 07:30 WIB</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 border border-rose-200/80 shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold text-rose-700">Sakit</span>
+                    <div class="w-8 h-8 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center">
+                        <i data-lucide="thermometer" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div id="kpi-sakit" class="text-2xl font-extrabold text-rose-600">0</div>
+                <p class="text-[11px] text-rose-600/80 mt-0.5">Dengan Keterangan</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 border border-sky-200/80 shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold text-sky-700">Izin / Dinas</span>
+                    <div class="w-8 h-8 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center">
+                        <i data-lucide="file-check" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div id="kpi-izin" class="text-2xl font-extrabold text-sky-600">0</div>
+                <p class="text-[11px] text-sky-600/80 mt-0.5">Izin Resmi / Tugas</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 border border-red-200/80 shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold text-red-700">Alfa / Belum Absen</span>
+                    <div class="w-8 h-8 rounded-lg bg-red-100 text-red-700 flex items-center justify-center">
+                        <i data-lucide="alert-circle" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div id="kpi-alfa" class="text-2xl font-extrabold text-red-600">0</div>
+                <p class="text-[11px] text-red-600/80 mt-0.5">Tanpa Keterangan</p>
+            </div>
+        </div>
+
+        <!-- Visual Bar Distribution & Live Map Overview -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Attendance Table & Filters (8 cols) -->
+            <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
+                <div class="p-4 sm:p-5 border-b border-slate-100 space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-bold text-slate-900 text-base">Daftar Kehadiran Guru Harian</h3>
+                            <p class="text-xs text-slate-500">Klik status pada baris guru untuk mengubah atau memverifikasi keterangan</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <input type="date" id="admin-date-filter" onchange="renderAdminDashboard()" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-50 focus:border-emerald-500 outline-none">
+                            <button onclick="resetDemoData()" title="Reset ke Data Simulasi Awal" class="p-2 rounded-xl border border-slate-200 text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition">
+                                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Filter Pills & Search -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
+                        <div class="flex flex-wrap gap-1.5" id="admin-status-filters">
+                            <button onclick="setAdminStatusFilter('ALL')" data-filter="ALL" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white transition">Semua</button>
+                            <button onclick="setAdminStatusFilter('Hadir')" data-filter="Hadir" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Hadir</button>
+                            <button onclick="setAdminStatusFilter('Terlambat')" data-filter="Terlambat" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Terlambat</button>
+                            <button onclick="setAdminStatusFilter('Sakit')" data-filter="Sakit" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Sakit</button>
+                            <button onclick="setAdminStatusFilter('Izin')" data-filter="Izin" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Izin/Dinas</button>
+                            <button onclick="setAdminStatusFilter('Alfa')" data-filter="Alfa" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Alfa / Belum</button>
+                        </div>
+                        <div class="relative">
+                            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="admin-search-input" oninput="renderAdminDashboard()" placeholder="Cari nama / NIP guru..." class="w-full sm:w-48 pl-8 pr-3 py-1.5 rounded-xl border border-slate-300 text-xs focus:border-emerald-500 outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Responsive Table -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50/80 border-b border-slate-200/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                <th class="py-3 px-4">Nama Guru & Jabatan</th>
+                                <th class="py-3 px-3">Masuk / Pulang</th>
+                                <th class="py-3 px-3">Metode & Lokasi</th>
+                                <th class="py-3 px-3">Status</th>
+                                <th class="py-3 px-4 text-right">Aksi Admin</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-attendance-tbody" class="divide-y divide-slate-100 text-xs">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Right Column: Live Sebaran Lokasi GPS & Persentase Kehadiran (4 cols) -->
+            <div class="lg:col-span-4 space-y-6">
+                <!-- Map Monitoring Card -->
+                <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="font-bold text-slate-900 text-sm">Peta Titik Absensi Guru</h3>
+                            <p class="text-[11px] text-slate-500">Radius 100m MIS Islamiyah Pariaman</p>
+                        </div>
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
+                    </div>
+                    <div id="admin-map" class="w-full h-60 rounded-xl overflow-hidden border border-slate-200"></div>
+                    <p class="text-[11px] text-slate-500 flex items-center gap-1.5">
+                        <i data-lucide="info" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                        Klik pin pada peta untuk melihat detail guru dan jarak dari madrasah.
+                    </p>
+                </div>
+
+                <!-- Persentase Kehadiran Visual Bar -->
+                <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-bold text-slate-900 text-sm">Grafik Persentase Hari Ini</h3>
+                        <span id="admin-attendance-rate" class="text-sm font-extrabold text-emerald-600">0%</span>
+                    </div>
+                    <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden flex" id="admin-progress-bar">
+                        <!-- Segmented bar populated by JS -->
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 pt-1 text-[11px] text-slate-600">
+                        <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span> Hadir Tepat Waktu</div>
+                        <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400"></span> Terlambat</div>
+                        <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500"></span> Sakit</div>
+                        <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-sky-500"></span> Izin / Dinas</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- MODALS (EDIT STATUS, SELFIE PREVIEW, QR POSTER, MANAGE TEACHERS)     -->
+    <!-- ===================================================================== -->
+
+    <!-- MODAL 1: EDIT / VERIFIKASI STATUS KEHADIRAN GURU -->
+    <div id="modal-edit-status" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                    <h3 class="font-bold text-slate-900 text-base">Ubah Status Kehadiran Guru</h3>
+                    <p id="edit-modal-teacher-name" class="text-xs text-emerald-700 font-semibold mt-0.5">Ust. Ahmad Fauzi, S.Pd.I</p>
+                </div>
+                <button onclick="closeModal('modal-edit-status')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <input type="hidden" id="edit-modal-teacher-id">
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Status Kehadiran</label>
+                <select id="edit-modal-status" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold text-slate-800 focus:border-emerald-500 outline-none">
+                    <option value="Hadir">✅ Hadir (Tepat Waktu)</option>
+                    <option value="Terlambat">⏰ Terlambat</option>
+                    <option value="Sakit">🤒 Sakit</option>
+                    <option value="Izin">📩 Izin</option>
+                    <option value="Dinas">🏛️ Dinas Luar</option>
+                    <option value="Alfa">❌ Alfa (Tanpa Keterangan)</option>
+                </select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Jam Masuk</label>
+                    <input type="time" id="edit-modal-checkin" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Jam Pulang</label>
+                    <input type="time" id="edit-modal-checkout" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Catatan / Keterangan Admin</label>
+                <textarea id="edit-modal-note" rows="2" placeholder="Tambahkan catatan verifikasi..." class="w-full rounded-xl border border-slate-300 p-2.5 text-xs focus:border-emerald-500 outline-none"></textarea>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeModal('modal-edit-status')" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">Batal</button>
+                <button onclick="saveAdminStatusEdit()" class="px-5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm">Simpan Perubahan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: DETAIL BUKTI SELFIE & LOKASI GURU -->
+    <div id="modal-detail-proof" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-bold text-slate-900 text-base">Bukti Presensi Digital</h3>
+                <button onclick="closeModal('modal-detail-proof')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="proof-modal-body" class="space-y-3 text-xs">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: CETAK POSTER QR CODE HARIAN MADRASAH -->
+    <div id="modal-qr-poster" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-bold text-slate-900 text-base">QR Code Presensi Madrasah</h3>
+                <button onclick="closeModal('modal-qr-poster')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div id="printable-qr-area" class="bg-gradient-to-b from-emerald-50 to-white border-2 border-emerald-500 rounded-2xl p-6 text-center space-y-4">
+                <div class="w-20 h-20 mx-auto logo-container"></div>
+                <div>
+                    <h4 class="font-display font-extrabold text-lg text-slate-900">MIS ISLAMIYAH PARIAMAN</h4>
+                    <p class="text-xs text-slate-600">Silakan Pindai QR Code Ini Menggunakan Aplikasi Mobile Guru</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-inner inline-block mx-auto">
+                    <div id="modal-qr-canvas"></div>
+                </div>
+                <div>
+                    <span class="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-mono font-bold text-xs" id="modal-qr-token-label">MIS-PRM-2026</span>
+                    <p class="text-[11px] text-slate-400 mt-1" id="modal-qr-date-label">Berlaku untuk Presensi Harian</p>
+                </div>
+            </div>
+
+            <div class="flex gap-2">
+                <button onclick="regenerateDailyQR()" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold text-xs hover:bg-slate-50 flex items-center justify-center gap-1.5">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Perbarui Token
+                </button>
+                <button onclick="window.print()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm">
+                    <i data-lucide="printer" class="w-3.5 h-3.5"></i> Cetak Poster QR
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 4: MANAJEMEN DATA GURU -->
+    <div id="modal-manage-teachers" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-bold text-slate-900 text-base">Manajemen Data Guru MIS Islamiyah</h3>
+                <button onclick="closeModal('modal-manage-teachers')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Form Tambah Guru Baru -->
+            <form onsubmit="addNewTeacher(event)" class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2.5">
+                <p class="text-xs font-bold text-slate-700">Tambah Guru / Tenaga Kependidikan Baru</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input type="text" id="new-teacher-name" required placeholder="Nama Lengkap & Gelar" class="rounded-lg border border-slate-300 px-3 py-2 text-xs">
+                    <input type="text" id="new-teacher-nip" required placeholder="NIP / NUPTK" class="rounded-lg border border-slate-300 px-3 py-2 text-xs">
+                </div>
+                <div class="flex gap-2">
+                    <input type="text" id="new-teacher-role" required placeholder="Jabatan / Mata Pelajaran (mis. Guru Kelas IV)" class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-xs">
+                    <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0">
+                        + Tambah
+                    </button>
+                </div>
+            </form>
+
+            <!-- Daftar Guru -->
+            <div id="manage-teachers-list" class="flex-1 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. KONFIGURASI & DATA AWAL (MIS ISLAMIYAH PARIAMAN)
+        // =========================================================================
+        const SCHOOL_COORDS = {
+            lat: -0.62542,
+            lng: 100.12015,
+            name: "MIS Islamiyah Pariaman",
+            radiusMeters: 100
+        };
+
+        const STORAGE_KEY_TEACHERS = 'mis_islamiyah_teachers_v1';
+        const STORAGE_KEY_RECORDS = 'mis_islamiyah_records_v1';
+        const STORAGE_KEY_QR = 'mis_islamiyah_qr_token_v1';
+
+        // Daftar Guru Awal MIS Islamiyah Pariaman
+        const DEFAULT_TEACHERS = [
+            { id: 'G01', nip: '197905142005011004', name: 'Ust. H. Syamsul Bahri, S.Pd.I', role: 'Kepala Madrasah' },
+            { id: 'G02', nip: '198804122014031002', name: 'Ust. Ahmad Fauzi, S.Pd.I', role: 'Guru Kelas VI & Wali Kelas' },
+            { id: 'G03', nip: '199108232019032011', name: 'Ustzh. Siti Aminah, S.Pd', role: 'Guru Kelas I' },
+            { id: 'G04', nip: '198611052011011008', name: 'Ust. Rahmat Hidayat, M.Pd', role: 'Guru Al-Qur\'an Hadits' },
+            { id: 'G05', nip: '199302172020122009', name: 'Ustzh. Nurul Huda, S.Ag', role: 'Guru Akidah Akhlak & Fiqih' },
+            { id: 'G06', nip: '199007302015031005', name: 'Ust. Zulkifli, S.Pd', role: 'Guru PJOK & Pramuka' },
+            { id: 'G07', nip: '199409122022032004', name: 'Ustzh. Fitriani, S.Pd', role: 'Guru Bahasa Arab & Kelas III' },
+            { id: 'G08', nip: '198912012018012003', name: 'Ustzh. Rahmawati, S.E', role: 'Kepala Tata Usaha & Operator' }
+        ];
+
+        // State Aplikasi
+        let teachers = [];
+        let attendanceRecords = [];
+        let currentQRToken = 'MIS-PRM-2026';
+        let activeTeacherId = 'G02'; // Default login di mobile adalah Ust. Ahmad Fauzi
+        let currentMobileTab = 'absen';
+        let currentVerifyMethod = 'selfie';
+        let adminStatusFilter = 'ALL';
+
+        // GPS & Camera State
+        let currentUserPos = { lat: -0.62535, lng: 100.12022 }; // Default berada di dalam radius 100m madrasah
+        let capturedPhotoDataUrl = null;
+        let qrVerified = false;
+        let mediaStream = null;
+
+        // Map Instances
+        let mobileMap = null;
+        let mobileUserMarker = null;
+        let adminMap = null;
+        let adminMarkersLayer = null;
+
+        // =========================================================================
+        // 2. INISIALISASI & LOCALSTORAGE SYNC
+        // =========================================================================
+        function getTodayDateString() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function initApp() {
+            // Render semua logo SVG dari template
+            document.querySelectorAll('.logo-container').forEach(el => {
+                const tpl = document.getElementById('madrasah-logo-tpl');
+                el.innerHTML = tpl.innerHTML;
+            });
+
+            // Load atau Seed Data Guru
+            const savedTeachers = localStorage.getItem(STORAGE_KEY_TEACHERS);
+            if (savedTeachers) {
+                teachers = JSON.parse(savedTeachers);
+            } else {
+                teachers = [...DEFAULT_TEACHERS];
+                localStorage.setItem(STORAGE_KEY_TEACHERS, JSON.stringify(teachers));
+            }
+
+            // Load QR Token
+            const savedQR = localStorage.getItem(STORAGE_KEY_QR);
+            if (savedQR) currentQRToken = savedQR;
+
+            // Load atau Seed Data Kehadiran Hari Ini
+            const savedRecords = localStorage.getItem(STORAGE_KEY_RECORDS);
+            if (savedRecords) {
+                attendanceRecords = JSON.parse(savedRecords);
+            } else {
+                seedInitialAttendance();
+            }
+
+            // Set default date filter di Admin ke hari ini
+            const dateInput = document.getElementById('admin-date-filter');
+            if (dateInput) dateInput.value = getTodayDateString();
+
+            // Populate dropdown guru di Mobile Simulator
+            populateTeacherSelect();
+
+            // Generate QR Codes
+            renderQRCodes();
+
+            // Start Live Clock
+            updateLiveClock();
+            setInterval(updateLiveClock, 1000);
+
+            // Init Mobile Map & UI
+            initMobileMap();
+            updateMobileTeacherUI();
+
+            // Init Lucide Icons
+            lucide.createIcons();
+        }
+
+        function seedInitialAttendance() {
+            const today = getTodayDateString();
+            // Buat beberapa data awal yang realistis untuk hari ini (Ust. Ahmad Fauzi G02 sengaja dibiarkan belum absen agar user bisa langsung mencoba absen!)
+            attendanceRecords = [
+                {
+                    id: 'REC-001',
+                    teacherId: 'G01',
+                    date: today,
+                    status: 'Hadir',
+                    checkIn: '06:58',
+                    checkOut: null,
+                    method: 'QR Code Madrasah',
+                    distance: 12,
+                    lat: -0.62540,
+                    lng: 100.12018,
+                    photo: null,
+                    note: 'Hadir lebih awal menyambut siswa di gerbang'
+                },
+                {
+                    id: 'REC-002',
+                    teacherId: 'G03',
+                    date: today,
+                    status: 'Hadir',
+                    checkIn: '07:14',
+                    checkOut: null,
+                    method: 'Selfie GPS',
+                    distance: 24,
+                    lat: -0.62555,
+                    lng: 100.12005,
+                    photo: generateSimulatedSelfiePlaceholder('Ustzh. Siti Aminah, S.Pd', '07:14'),
+                    note: 'Presensi tepat waktu di ruang guru'
+                },
+                {
+                    id: 'REC-003',
+                    teacherId: 'G04',
+                    date: today,
+                    status: 'Terlambat',
+                    checkIn: '07:42',
+                    checkOut: null,
+                    method: 'Selfie GPS',
+                    distance: 35,
+                    lat: -0.62520,
+                    lng: 100.12035,
+                    photo: generateSimulatedSelfiePlaceholder('Ust. Rahmat Hidayat, M.Pd', '07:42'),
+                    note: 'Terlambat 12 menit karena hujan lebat di jalur Pariaman'
+                },
+                {
+                    id: 'REC-004',
+                    teacherId: 'G05',
+                    date: today,
+                    status: 'Sakit',
+                    checkIn: '-',
+                    checkOut: null,
+                    method: 'Pengajuan Mobile',
+                    distance: null,
+                    lat: null,
+                    lng: null,
+                    photo: null,
+                    note: 'Sakit demam, surat keterangan dokter menyusul'
+                },
+                {
+                    id: 'REC-005',
+                    teacherId: 'G06',
+                    date: today,
+                    status: 'Dinas',
+                    checkIn: '-',
+                    checkOut: null,
+                    method: 'Pengajuan Mobile',
+                    distance: null,
+                    lat: null,
+                    lng: null,
+                    photo: null,
+                    note: 'Mengikuti Rapat Koordinasi KKM MI di Kantor Kemenag Kota Pariaman'
+                }
+            ];
+            saveRecords();
+        }
+
+        function saveRecords() {
+            localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(attendanceRecords));
+        }
+
+        function saveTeachers() {
+            localStorage.setItem(STORAGE_KEY_TEACHERS, JSON.stringify(teachers));
+        }
+
+        function resetDemoData() {
+            localStorage.removeItem(STORAGE_KEY_RECORDS);
+            seedInitialAttendance();
+            updateMobileTeacherUI();
+            renderAdminDashboard();
+            showToast('Data simulasi hari ini telah dikembalikan ke awal.', 'info');
+        }
+
+        // =========================================================================
+        // 3. NAVIGASI UTAMA (MOBILE GURU VS PANEL ADMIN)
+        // =========================================================================
+        function switchAppMode(mode) {
+            const viewMobile = document.getElementById('view-mobile');
+            const viewAdmin = document.getElementById('view-admin');
+            const btnMobile = document.getElementById('btn-mode-mobile');
+            const btnAdmin = document.getElementById('btn-mode-admin');
+
+            if (mode === 'mobile') {
+                viewMobile.classList.remove('hidden');
+                viewAdmin.classList.add('hidden');
+                btnMobile.className = 'flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all duration-200 bg-emerald-600 text-white shadow-sm';
+                btnAdmin.className = 'flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all duration-200 text-slate-600 hover:text-slate-900';
+                
+                updateMobileTeacherUI();
+                setTimeout(() => { if (mobileMap) mobileMap.invalidateSize(); }, 150);
+            } else {
+                viewMobile.classList.add('hidden');
+                viewAdmin.classList.remove('hidden');
+                btnAdmin.className = 'flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all duration-200 bg-emerald-600 text-white shadow-sm';
+                btnMobile.className = 'flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all duration-200 text-slate-600 hover:text-slate-900';
+                
+                renderAdminDashboard();
+                setTimeout(() => {
+                    initAdminMap();
+                    if (adminMap) adminMap.invalidateSize();
+                }, 150);
+            }
+            lucide.createIcons();
+        }
+
+        // =========================================================================
+        // 4. JAM REAL-TIME & UTILITAS LOKASI GPS (HAVERSINE)
+        // =========================================================================
+        function updateLiveClock() {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).replace(/\./g, ':');
+            const shortTime = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false }).replace(/\./g, ':');
+            const dateStr = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
+
+            const clockEl = document.getElementById('mobile-live-clock');
+            const dateEl = document.getElementById('mobile-live-date');
+            const statusTimeEl = document.getElementById('phone-status-time');
+            const watermarkTimeEl = document.getElementById('watermark-time');
+
+            if (clockEl) clockEl.textContent = timeStr;
+            if (dateEl) dateEl.textContent = dateStr;
+            if (statusTimeEl) statusTimeEl.textContent = shortTime;
+            if (watermarkTimeEl) watermarkTimeEl.textContent = timeStr;
+        }
+
+        // Rumus Haversine menghitung jarak meter antara 2 titik koordinat
+        function calculateDistanceMeters(lat1, lon1, lat2, lon2) {
+            const R = 6371e3; // Radius bumi dalam meter
+            const φ1 = lat1 * Math.PI / 180;
+            const φ2 = lat2 * Math.PI / 180;
+            const Δφ = (lat2 - lat1) * Math.PI / 180;
+            const Δλ = (lon2 - lon1) * Math.PI / 180;
+
+            const a = Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
+                      Math.cos(φ1) * Math.cos(φ2) *
+                      Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            return Math.round(R * c);
+        }
+
+        // =========================================================================
+        // 5. LOGIKA APLIKASI MOBILE GURU
+        // =========================================================================
+        function populateTeacherSelect() {
+            const select = document.getElementById('mobile-teacher-select');
+            select.innerHTML = teachers.map(t => 
+                `<option value="${t.id}" ${t.id === activeTeacherId ? 'selected' : ''}>${t.name} (${t.role})</option>`
+            ).join('');
+        }
+
+        function onTeacherSwitch() {
+            activeTeacherId = document.getElementById('mobile-teacher-select').value;
+            capturedPhotoDataUrl = null;
+            qrVerified = false;
+            resetCameraPreviewUI();
+            updateMobileTeacherUI();
+        }
+
+        function updateMobileTeacherUI() {
+            const teacher = teachers.find(t => t.id === activeTeacherId) || teachers[0];
+            if (!teacher) return;
+
+            // Update Profil Header
+            const initials = teacher.name.replace(/Ust\.|Ustzh\.|H\.|Hj\./g, '').trim().split(' ').slice(0, 2).map(n => n[0]).join('').toUpperCase();
+            document.getElementById('mobile-teacher-avatar').textContent = initials || 'GR';
+            document.getElementById('mobile-teacher-name').textContent = teacher.name;
+            document.getElementById('mobile-teacher-role').textContent = `${teacher.role} • NIP. ${teacher.nip.slice(0, 10)}...`;
+
+            // Cek status hari ini
+            const today = getTodayDateString();
+            const todayRecord = attendanceRecords.find(r => r.teacherId === teacher.id && r.date === today);
+
+            const badgeEl = document.getElementById('mobile-today-badge');
+            const inEl = document.getElementById('mobile-check-in-time');
+            const outEl = document.getElementById('mobile-check-out-time');
+
+            if (todayRecord) {
+                badgeEl.textContent = todayRecord.status;
+                badgeEl.className = `px-2.5 py-1 rounded-xl text-[11px] font-bold shadow-sm shrink-0 ${getStatusBadgeClasses(todayRecord.status)}`;
+                inEl.textContent = todayRecord.checkIn || '--:--';
+                outEl.textContent = todayRecord.checkOut || '--:--';
+            } else {
+                badgeEl.textContent = 'Belum Absen';
+                badgeEl.className = 'px-2.5 py-1 rounded-xl text-[11px] font-bold bg-white text-slate-700 shadow-sm shrink-0';
+                inEl.textContent = '--:--';
+                outEl.textContent = '--:--';
+            }
+
+            // Render riwayat pribadi guru
+            renderMobileHistory();
+        }
+
+        function switchMobileTab(tab) {
+            currentMobileTab = tab;
+            ['absen', 'izin', 'riwayat'].forEach(t => {
+                const btn = document.getElementById(`mtab-${t}`);
+                const content = document.getElementById(`mobile-content-${t}`);
+                if (t === tab) {
+                    btn.className = 'py-2 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 bg-emerald-600 text-white shadow-sm transition';
+                    content.classList.remove('hidden');
+                } else {
+                    btn.className = 'py-2 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-50 transition';
+                    content.classList.add('hidden');
+                }
+            });
+
+            if (tab === 'absen' && mobileMap) {
+                setTimeout(() => mobileMap.invalidateSize(), 100);
+            }
+            if (tab === 'riwayat') {
+                renderMobileHistory();
+            }
+        }
+
+        function switchVerifyMethod(method) {
+            currentVerifyMethod = method;
+            const btnSelfie = document.getElementById('btn-method-selfie');
+            const btnQr = document.getElementById('btn-method-qr');
+            const boxSelfie = document.getElementById('verify-selfie-box');
+            const boxQr = document.getElementById('verify-qr-box');
+
+            if (method === 'selfie') {
+                btnSelfie.className = 'px-2.5 py-1 rounded-md text-[11px] font-bold bg-white text-emerald-700 shadow-sm transition';
+                btnQr.className = 'px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-600 hover:text-slate-900 transition';
+                boxSelfie.classList.remove('hidden');
+                boxQr.classList.add('hidden');
+            } else {
+                btnQr.className = 'px-2.5 py-1 rounded-md text-[11px] font-bold bg-white text-emerald-700 shadow-sm transition';
+                btnSelfie.className = 'px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-600 hover:text-slate-900 transition';
+                boxQr.classList.remove('hidden');
+                boxSelfie.classList.add('hidden');
+            }
+        }
+
+        // --- MAP & GPS GEOLOCATION ---
+        function initMobileMap() {
+            if (mobileMap) return;
+            mobileMap = L.map('mobile-map', { zoomControl: false }).setView([SCHOOL_COORDS.lat, SCHOOL_COORDS.lng], 17);
+            
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OSM'
+            }).addTo(mobileMap);
+
+            // Lingkaran Geofencing 100 meter MIS Islamiyah Pariaman
+            L.circle([SCHOOL_COORDS.lat, SCHOOL_COORDS.lng], {
+                color: '#10B981',
+                fillColor: '#6BCB4A',
+                fillOpacity: 0.22,
+                radius: SCHOOL_COORDS.radiusMeters
+            }).addTo(mobileMap);
+
+            // Marker Madrasah
+            const schoolIcon = L.divIcon({
+                html: `<div class="w-7 h-7 rounded-full bg-emerald-700 border-2 border-white shadow-md flex items-center justify-center text-white text-xs font-bold">🏫</div>`,
+                className: '',
+                iconSize: [28, 28],
+                iconAnchor: [14, 14]
+            });
+            L.marker([SCHOOL_COORDS.lat, SCHOOL_COORDS.lng], { icon: schoolIcon })
+                .addTo(mobileMap)
+                .bindPopup('<b>MIS Islamiyah Pariaman</b><br>Titik Pusat Presensi');
+
+            // Marker Posisi Guru
+            const userIcon = L.divIcon({
+                html: `<div class="w-6 h-6 rounded-full bg-blue-600 border-2 border-white shadow-lg flex items-center justify-center text-white text-[10px] font-bold animate-bounce">📍</div>`,
+                className: '',
+                iconSize: [24, 24],
+                iconAnchor: [12, 12]
+            });
+            mobileUserMarker = L.marker([currentUserPos.lat, currentUserPos.lng], { icon: userIcon }).addTo(mobileMap);
+
+            updateLocationIndicators();
+        }
+
+        function setSimulatedLocation(type) {
+            if (type === 'school') {
+                // Acak sedikit dalam radius 15-45 meter dari sekolah
+                const offsetLat = (Math.random() - 0.5) * 0.0004;
+                const offsetLng = (Math.random() - 0.5) * 0.0004;
+                currentUserPos = {
+                    lat: Number((SCHOOL_COORDS.lat + offsetLat).toFixed(5)),
+                    lng: Number((SCHOOL_COORDS.lng + offsetLng).toFixed(5))
+                };
+                showToast('Simulasi lokasi dipindahkan ke area MIS Islamiyah Pariaman.', 'success');
+            } else {
+                // Pindahkan sekitar 350 meter di luar sekolah (Pantai Gandoriah / Pusat Kota Pariaman)
+                currentUserPos = {
+                    lat: -0.62850,
+                    lng: 100.11820
+                };
+                showToast('Simulasi lokasi dipindahkan ke luar radius 100m madrasah.', 'warning');
+            }
+
+            if (mobileUserMarker && mobileMap) {
+                mobileUserMarker.setLatLng([currentUserPos.lat, currentUserPos.lng]);
+                mobileMap.panTo([currentUserPos.lat, currentUserPos.lng]);
+            }
+            updateLocationIndicators();
+        }
+
+        function useRealBrowserGPS() {
+            if (!navigator.geolocation) {
+                showToast('Browser Anda tidak mendukung Geolocation.', 'error');
+                return;
+            }
+            showToast('Mendeteksi koordinat GPS perangkat...', 'info');
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    currentUserPos = {
+                        lat: Number(pos.coords.latitude.toFixed(5)),
+                        lng: Number(pos.coords.longitude.toFixed(5))
+                    };
+                    if (mobileUserMarker && mobileMap) {
+                        mobileUserMarker.setLatLng([currentUserPos.lat, currentUserPos.lng]);
+                        mobileMap.setView([currentUserPos.lat, currentUserPos.lng], 16);
+                    }
+                    updateLocationIndicators();
+                    showToast('Koordinat GPS asli berhasil diperbarui!', 'success');
+                },
+                () => {
+                    showToast('Izin GPS ditolak browser. Gunakan tombol simulasi lokasi.', 'warning');
+                }
+            );
+        }
+
+        function updateLocationIndicators() {
+            const dist = calculateDistanceMeters(SCHOOL_COORDS.lat, SCHOOL_COORDS.lng, currentUserPos.lat, currentUserPos.lng);
+            const isInside = dist <= SCHOOL_COORDS.radiusMeters;
+
+            document.getElementById('mobile-coords-text').textContent = `${currentUserPos.lat}, ${currentUserPos.lng}`;
+            const distPill = document.getElementById('mobile-distance-pill');
+            const geoStatus = document.getElementById('mobile-geofence-status');
+            const simBadge = document.getElementById('sim-gps-badge');
+
+            distPill.textContent = `${dist} m dari Madrasah`;
+            if (isInside) {
+                distPill.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+                geoStatus.className = 'font-semibold text-emerald-600 flex items-center gap-1';
+                geoStatus.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Dalam Radius`;
+                simBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+                simBadge.textContent = `Dalam Radius (${dist}m)`;
+            } else {
+                distPill.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800';
+                geoStatus.className = 'font-semibold text-rose-600 flex items-center gap-1';
+                geoStatus.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span> Luar Jangkauan`;
+                simBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700';
+                simBadge.textContent = `Luar Radius (${dist}m)`;
+            }
+        }
+
+        // --- CAMERA SELFIE & CANVAS SNAPSHOT ---
+        async function startCamera() {
+            const video = document.getElementById('camera-video');
+            const placeholder = document.getElementById('camera-placeholder');
+            const preview = document.getElementById('captured-photo-preview');
+            const watermark = document.getElementById('camera-watermark');
+
+            try {
+                mediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+                video.srcObject = mediaStream;
+                video.classList.remove('hidden');
+                placeholder.classList.add('hidden');
+                preview.classList.add('hidden');
+                watermark.classList.remove('hidden');
+                showToast('Kamera aktif. Silakan klik "Ambil Foto".', 'success');
+            } catch (err) {
+                // Fallback jika berjalan di sandbox iframe tanpa izin kamera
+                showToast('Akses kamera perangkat dibatasi browser. Menggunakan mode snapshot simulasi.', 'warning');
+                captureSelfie();
+            }
+        }
+
+        function captureSelfie() {
+            const video = document.getElementById('camera-video');
+            const preview = document.getElementById('captured-photo-preview');
+            const placeholder = document.getElementById('camera-placeholder');
+            const watermark = document.getElementById('camera-watermark');
+
+            const teacher = teachers.find(t => t.id === activeTeacherId) || teachers[0];
+            const nowTime = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+            if (mediaStream && !video.classList.contains('hidden')) {
+                const canvas = document.createElement('canvas');
+                canvas.width = video.videoWidth || 480;
+                canvas.height = video.videoHeight || 360;
+                const ctx = canvas.getContext('2d');
+                // Mirror horizontal
+                ctx.translate(canvas.width, 0);
+                ctx.scale(-1, 1);
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                capturedPhotoDataUrl = canvas.toDataURL('image/jpeg', 0.8);
+
+                // Stop stream
+                mediaStream.getTracks().forEach(track => track.stop());
+                mediaStream = null;
+            } else {
+                // Generate high-quality timestamped selfie card via canvas
+                capturedPhotoDataUrl = generateSimulatedSelfiePlaceholder(teacher.name, nowTime);
+            }
+
+            video.classList.add('hidden');
+            placeholder.classList.add('hidden');
+            preview.src = capturedPhotoDataUrl;
+            preview.classList.remove('hidden');
+            watermark.classList.remove('hidden');
+            document.getElementById('capture-btn-label').textContent = 'Foto Ulang';
+            showToast('Foto selfie bukti kehadiran berhasil diambil!', 'success');
+        }
+
+        function generateSimulatedSelfiePlaceholder(teacherName, timeStr) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 480;
+            canvas.height = 320;
+            const ctx = canvas.getContext('2d');
+
+            // Background gradient
+            const grad = ctx.createLinearGradient(0, 0, 480, 320);
+            grad.addColorStop(0, '#065F46');
+            grad.addColorStop(1, '#10B981');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 480, 320);
+
+            // Avatar circle
+            ctx.fillStyle = '#F4E44E';
+            ctx.beginPath();
+            ctx.arc(240, 125, 52, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#065F46';
+            ctx.font = 'bold 34px sans-serif';
+            ctx.textAlign = 'center';
+            const initials = teacherName.replace(/Ust\.|Ustzh\.|H\./g, '').trim().split(' ').slice(0, 2).map(n => n[0]).join('').toUpperCase();
+            ctx.fillText(initials || 'GR', 240, 137);
+
+            // Text info
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = 'bold 18px sans-serif';
+            ctx.fillText(teacherName, 240, 210);
+
+            ctx.fillStyle = '#D1FAE5';
+            ctx.font = '14px monospace';
+            ctx.fillText(`MIS ISLAMIYAH PARIAMAN • ${timeStr} WIB`, 240, 238);
+            ctx.fillText(`GPS TERVERIFIKASI`, 240, 262);
+
+            return canvas.toDataURL('image/png');
+        }
+
+        function resetCameraPreviewUI() {
+            const video = document.getElementById('camera-video');
+            const preview = document.getElementById('captured-photo-preview');
+            const placeholder = document.getElementById('camera-placeholder');
+            const watermark = document.getElementById('camera-watermark');
+            if (mediaStream) {
+                mediaStream.getTracks().forEach(track => track.stop());
+                mediaStream = null;
+            }
+            video.classList.add('hidden');
+            preview.classList.add('hidden');
+            watermark.classList.add('hidden');
+            placeholder.classList.remove('hidden');
+            document.getElementById('capture-btn-label').textContent = 'Ambil Foto';
+        }
+
+        // --- QR CODE SCAN SIMULATION ---
+        function simulateQRScanSuccess() {
+            qrVerified = true;
+            const statusText = document.getElementById('qr-scan-status-text');
+            statusText.innerHTML = `✅ QR Valid: <strong>${currentQRToken}</strong> (Terverifikasi)`;
+            statusText.className = 'text-xs text-yellow-300 font-bold mt-2.5';
+            showToast(`QR Code ${currentQRToken} berhasil dipindai! Silakan klik Absen Masuk/Pulang.`, 'success');
+        }
+
+        // --- SUBMIT ABSENSI MASUK / PULANG ---
+        function submitAttendance(type) {
+            const dist = calculateDistanceMeters(SCHOOL_COORDS.lat, SCHOOL_COORDS.lng, currentUserPos.lat, currentUserPos.lng);
+            if (dist > SCHOOL_COORDS.radiusMeters) {
+                showToast(`Gagal Absen! Posisi Anda berjarak ${dist}m (di luar radius 100m MIS Islamiyah Pariaman).`, 'error');
+                return;
+            }
+
+            if (currentVerifyMethod === 'selfie' && !capturedPhotoDataUrl) {
+                showToast('Harap ambil foto selfie terlebih dahulu sebagai bukti kehadiran.', 'warning');
+                return;
+            }
+
+            if (currentVerifyMethod === 'qr' && !qrVerified) {
+                showToast('Harap pindai QR Code Madrasah terlebih dahulu.', 'warning');
+                return;
+            }
+
+            const today = getTodayDateString();
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false }).replace(/\./g, ':');
+            const teacher = teachers.find(t => t.id === activeTeacherId);
+
+            let record = attendanceRecords.find(r => r.teacherId === activeTeacherId && r.date === today);
+
+            if (type === 'masuk') {
+                if (record && record.checkIn && record.checkIn !== '-') {
+                    showToast(`${teacher.name} sudah melakukan Absen Masuk hari ini pada pukul ${record.checkIn}.`, 'info');
+                    return;
+                }
+
+                // Tentukan status Hadir (<= 07:30) atau Terlambat (> 07:30)
+                const isLate = (now.getHours() > 7) || (now.getHours() === 7 && now.getMinutes() > 30);
+                const statusLabel = isLate ? 'Terlambat' : 'Hadir';
+                const methodLabel = currentVerifyMethod === 'selfie' ? 'Selfie GPS' : 'QR Code Madrasah';
+
+                if (record) {
+                    record.status = statusLabel;
+                    record.checkIn = timeStr;
+                    record.method = methodLabel;
+                    record.distance = dist;
+                    record.lat = currentUserPos.lat;
+                    record.lng = currentUserPos.lng;
+                    record.photo = capturedPhotoDataUrl || record.photo;
+                    record.note = isLate ? 'Hadir terlambat via aplikasi mobile' : 'Hadir tepat waktu di lingkungan madrasah';
+                } else {
+                    attendanceRecords.push({
+                        id: 'REC-' + Date.now(),
+                        teacherId: activeTeacherId,
+                        date: today,
+                        status: statusLabel,
+                        checkIn: timeStr,
+                        checkOut: null,
+                        method: methodLabel,
+                        distance: dist,
+                        lat: currentUserPos.lat,
+                        lng: currentUserPos.lng,
+                        photo: capturedPhotoDataUrl,
+                        note: isLate ? 'Hadir terlambat via aplikasi mobile' : 'Hadir tepat waktu di lingkungan madrasah'
+                    });
+                }
+
+                saveRecords();
+                updateMobileTeacherUI();
+                showToast(`Alhamdulillah, Absen Masuk berhasil dicatat pukul ${timeStr} (${statusLabel})!`, 'success');
+            } else {
+                // Absen Pulang
+                if (!record || !record.checkIn || record.checkIn === '-') {
+                    showToast('Anda belum melakukan Absen Masuk hari ini.', 'warning');
+                    return;
+                }
+                record.checkOut = timeStr;
+                if (capturedPhotoDataUrl) record.photo = capturedPhotoDataUrl;
+                saveRecords();
+                updateMobileTeacherUI();
+                showToast(`Absen Pulang berhasil dicatat pukul ${timeStr}. Hati-hati di jalan!`, 'success');
+            }
+        }
+
+        // --- SUBMIT PENGAJUAN IZIN / SAKIT / DINAS ---
+        function submitLeaveRequest() {
+            const leaveType = document.querySelector('input[name="leave_type"]:checked').value;
+            const reason = document.getElementById('leave-reason').value.trim();
+            if (!reason) {
+                showToast('Harap isi alasan/keterangan pengajuan terlebih dahulu.', 'warning');
+                return;
+            }
+
+            const today = getTodayDateString();
+            const existingIdx = attendanceRecords.findIndex(r => r.teacherId === activeTeacherId && r.date === today);
+            const newRecord = {
+                id: 'REC-' + Date.now(),
+                teacherId: activeTeacherId,
+                date: today,
+                status: leaveType,
+                checkIn: '-',
+                checkOut: null,
+                method: 'Pengajuan Mobile',
+                distance: null,
+                lat: null,
+                lng: null,
+                photo: null,
+                note: reason
+            };
+
+            if (existingIdx > -1) {
+                attendanceRecords[existingIdx] = newRecord;
+            } else {
+                attendanceRecords.push(newRecord);
+            }
+
+            saveRecords();
+            document.getElementById('leave-reason').value = '';
+            updateMobileTeacherUI();
+            switchMobileTab('riwayat');
+            showToast(`Pengajuan ${leaveType} berhasil dikirim dan tercatat di Panel Admin.`, 'success');
+        }
+
+        function renderMobileHistory() {
+            const listEl = document.getElementById('mobile-history-list');
+            const countEl = document.getElementById('mobile-history-count');
+            const myRecords = attendanceRecords
+                .filter(r => r.teacherId === activeTeacherId)
+                .sort((a, b) => b.date.localeCompare(a.date));
+
+            countEl.textContent = `${myRecords.length} Catatan`;
+
+            if (myRecords.length === 0) {
+                listEl.innerHTML = `
+                    <div class="bg-white rounded-2xl p-6 text-center border border-slate-200/80">
+                        <p class="text-xs font-semibold text-slate-500">Belum ada riwayat presensi untuk akun ini.</p>
+                    </div>`;
+                return;
+            }
+
+            listEl.innerHTML = myRecords.map(r => `
+                <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-800">${formatIndonesianDate(r.date)}</span>
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${getStatusBadgeClasses(r.status)}">${r.status}</span>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] text-slate-500 bg-slate-50 px-3 py-2 rounded-xl">
+                        <span>Masuk: <strong class="text-slate-800">${r.checkIn || '-'}</strong></span>
+                        <span>Pulang: <strong class="text-slate-800">${r.checkOut || '-'}</strong></span>
+                        <span>${r.method}</span>
+                    </div>
+                    ${r.note ? `<p class="text-[11px] text-slate-600 italic">"${r.note}"</p>` : ''}
+                </div>
+            `).join('');
+        }
+
+        // =========================================================================
+        // 6. LOGIKA PANEL ADMIN & MONITORING DASHBOARD
+        // =========================================================================
+        function setAdminStatusFilter(status) {
+            adminStatusFilter = status;
+            document.querySelectorAll('.filter-pill').forEach(btn => {
+                if (btn.dataset.filter === status) {
+                    btn.className = 'filter-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white transition';
+                } else {
+                    btn.className = 'filter-pill px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+                }
+            });
+            renderAdminDashboard();
+        }
+
+        function renderAdminDashboard() {
+            const selectedDate = document.getElementById('admin-date-filter').value || getTodayDateString();
+            const searchQuery = (document.getElementById('admin-search-input').value || '').toLowerCase();
+
+            // Gabungkan master data guru dengan catatan kehadiran pada tanggal yang dipilih
+            const combinedRows = teachers.map(teacher => {
+                const rec = attendanceRecords.find(r => r.teacherId === teacher.id && r.date === selectedDate);
+                return {
+                    teacher,
+                    record: rec || {
+                        id: null,
+                        teacherId: teacher.id,
+                        date: selectedDate,
+                        status: 'Alfa', // Default jika belum absen
+                        checkIn: '-',
+                        checkOut: null,
+                        method: '-',
+                        distance: null,
+                        lat: null,
+                        lng: null,
+                        photo: null,
+                        note: 'Belum melakukan presensi'
+                    }
+                };
+            });
+
+            // Hitung KPI
+            const total = combinedRows.length;
+            const hadir = combinedRows.filter(x => x.record.status === 'Hadir').length;
+            const terlambat = combinedRows.filter(x => x.record.status === 'Terlambat').length;
+            const sakit = combinedRows.filter(x => x.record.status === 'Sakit').length;
+            const izin = combinedRows.filter(x => x.record.status === 'Izin' || x.record.status === 'Dinas').length;
+            const alfa = combinedRows.filter(x => x.record.status === 'Alfa').length;
+
+            document.getElementById('kpi-total').textContent = total;
+            document.getElementById('kpi-hadir').textContent = hadir;
+            document.getElementById('kpi-terlambat').textContent = terlambat;
+            document.getElementById('kpi-sakit').textContent = sakit;
+            document.getElementById('kpi-izin').textContent = izin;
+            document.getElementById('kpi-alfa').textContent = alfa;
+
+            // Update Progress Bar & Persentase
+            const presentCount = hadir + terlambat;
+            const rate = total > 0 ? Math.round((presentCount / total) * 100) : 0;
+            document.getElementById('admin-attendance-rate').textContent = `${rate}% Hadir`;
+
+            const pHadir = total > 0 ? (hadir / total) * 100 : 0;
+            const pTelat = total > 0 ? (terlambat / total) * 100 : 0;
+            const pSakit = total > 0 ? (sakit / total) * 100 : 0;
+            const pIzin = total > 0 ? (izin / total) * 100 : 0;
+
+            document.getElementById('admin-progress-bar').innerHTML = `
+                <div style="width: ${pHadir}%" class="bg-emerald-500 transition-all duration-500" title="Hadir: ${hadir}"></div>
+                <div style="width: ${pTelat}%" class="bg-amber-400 transition-all duration-500" title="Terlambat: ${terlambat}"></div>
+                <div style="width: ${pSakit}%" class="bg-rose-500 transition-all duration-500" title="Sakit: ${sakit}"></div>
+                <div style="width: ${pIzin}%" class="bg-sky-500 transition-all duration-500" title="Izin/Dinas: ${izin}"></div>
+            `;
+
+            // Filter tabel
+            const filteredRows = combinedRows.filter(item => {
+                const matchesSearch = item.teacher.name.toLowerCase().includes(searchQuery) || item.teacher.nip.includes(searchQuery);
+                if (!matchesSearch) return false;
+                if (adminStatusFilter === 'ALL') return true;
+                if (adminStatusFilter === 'Izin') return item.record.status === 'Izin' || item.record.status === 'Dinas';
+                return item.record.status === adminStatusFilter;
+            });
+
+            const tbody = document.getElementById('admin-attendance-tbody');
+            if (filteredRows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400 font-medium">Tidak ada data guru yang sesuai dengan filter.</td></tr>`;
+            } else {
+                tbody.innerHTML = filteredRows.map(({ teacher, record }) => `
+                    <tr class="hover:bg-slate-50/90 transition">
+                        <td class="py-3.5 px-4">
+                            <div class="font-bold text-slate-900">${teacher.name}</div>
+                            <div class="text-[11px] text-slate-500">${teacher.role} • <span class="font-mono">${teacher.nip}</span></div>
+                        </td>
+                        <td class="py-3.5 px-3">
+                            <div class="font-semibold text-slate-800">In: <span class="text-emerald-700">${record.checkIn || '-'}</span></div>
+                            <div class="text-[11px] text-slate-500">Out: ${record.checkOut || '-'}</div>
+                        </td>
+                        <td class="py-3.5 px-3">
+                            <div class="font-medium text-slate-700">${record.method}</div>
+                            ${record.distance !== null ? `<div class="text-[11px] text-emerald-600 font-semibold">📍 ${record.distance}m dari sekolah</div>` : `<div class="text-[11px] text-slate-400 truncate max-w-[160px]" title="${record.note}">${record.note || '-'}</div>`}
+                        </td>
+                        <td class="py-3.5 px-3">
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold ${getStatusBadgeClasses(record.status)}">
+                                ${record.status === 'Alfa' ? 'Alfa / Belum' : record.status}
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-4 text-right">
+                            <div class="inline-flex items-center gap-1.5">
+                                <button onclick="openProofModal('${teacher.id}', '${selectedDate}')" title="Lihat Bukti Foto & Lokasi" class="p-1.5 rounded-lg bg-slate-100 hover:bg-emerald-100 text-slate-600 hover:text-emerald-700 transition">
+                                    <i data-lucide="eye" class="w-4 h-4"></i>
+                                </button>
+                                <button onclick="openEditStatusModal('${teacher.id}', '${selectedDate}')" title="Ubah Status Kehadiran" class="p-1.5 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-600 hover:text-amber-700 transition">
+                                    <i data-lucide="edit-3" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+
+            updateAdminMapMarkers(combinedRows);
+            lucide.createIcons();
+        }
+
+        function initAdminMap() {
+            if (adminMap) return;
+            adminMap = L.map('admin-map').setView([SCHOOL_COORDS.lat, SCHOOL_COORDS.lng], 16);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OSM'
+            }).addTo(adminMap);
+
+            L.circle([SCHOOL_COORDS.lat, SCHOOL_COORDS.lng], {
+                color: '#10B981',
+                fillColor: '#6BCB4A',
+                fillOpacity: 0.2,
+                radius: SCHOOL_COORDS.radiusMeters
+            }).addTo(adminMap);
+
+            adminMarkersLayer = L.layerGroup().addTo(adminMap);
+            renderAdminDashboard();
+        }
+
+        function updateAdminMapMarkers(rows) {
+            if (!adminMap || !adminMarkersLayer) return;
+            adminMarkersLayer.clearLayers();
+
+            // School center marker
+            const schoolIcon = L.divIcon({
+                html: `<div class="w-8 h-8 rounded-full bg-emerald-700 border-2 border-white shadow-md flex items-center justify-center text-white text-sm">🏫</div>`,
+                className: '',
+                iconSize: [32, 32],
+                iconAnchor: [16, 16]
+            });
+            L.marker([SCHOOL_COORDS.lat, SCHOOL_COORDS.lng], { icon: schoolIcon })
+                .addTo(adminMarkersLayer)
+                .bindPopup('<b>MIS Islamiyah Pariaman</b><br>Pusat Geofencing (100m)');
+
+            // Teacher GPS markers
+            rows.forEach(({ teacher, record }) => {
+                if (record.lat && record.lng) {
+                    const tIcon = L.divIcon({
+                        html: `<div class="w-6 h-6 rounded-full bg-blue-600 border-2 border-white shadow flex items-center justify-center text-white text-[10px] font-bold">👤</div>`,
+                        className: '',
+                        iconSize: [24, 24],
+                        iconAnchor: [12, 12]
+                    });
+                    L.marker([record.lat, record.lng], { icon: tIcon })
+                        .addTo(adminMarkersLayer)
+                        .bindPopup(`<b>${teacher.name}</b><br>Status: ${record.status} (${record.checkIn})<br>Jarak: ${record.distance}m`);
+                }
+            });
+        }
+
+        // --- ADMIN EDIT STATUS & PROOF MODAL ---
+        function openEditStatusModal(teacherId, dateStr) {
+            const teacher = teachers.find(t => t.id === teacherId);
+            const rec = attendanceRecords.find(r => r.teacherId === teacherId && r.date === dateStr);
+
+            document.getElementById('edit-modal-teacher-id').value = teacherId;
+            document.getElementById('edit-modal-teacher-name').textContent = `${teacher.name} (${formatIndonesianDate(dateStr)})`;
+            document.getElementById('edit-modal-status').value = rec ? rec.status : 'Alfa';
+            document.getElementById('edit-modal-checkin').value = (rec && rec.checkIn && rec.checkIn !== '-') ? rec.checkIn : '07:15';
+            document.getElementById('edit-modal-checkout').value = (rec && rec.checkOut) ? rec.checkOut : '';
+            document.getElementById('edit-modal-note').value = rec ? (rec.note || '') : '';
+
+            document.getElementById('modal-edit-status').classList.remove('hidden');
+        }
+
+        function saveAdminStatusEdit() {
+            const teacherId = document.getElementById('edit-modal-teacher-id').value;
+            const dateStr = document.getElementById('admin-date-filter').value || getTodayDateString();
+            const status = document.getElementById('edit-modal-status').value;
+            const checkIn = document.getElementById('edit-modal-checkin').value;
+            const checkOut = document.getElementById('edit-modal-checkout').value;
+            const note = document.getElementById('edit-modal-note').value.trim();
+
+            const isAbsentType = ['Sakit', 'Izin', 'Dinas', 'Alfa'].includes(status);
+            const idx = attendanceRecords.findIndex(r => r.teacherId === teacherId && r.date === dateStr);
+
+            const updatedObj = {
+                id: idx > -1 ? attendanceRecords[idx].id : 'REC-' + Date.now(),
+                teacherId,
+                date: dateStr,
+                status,
+                checkIn: isAbsentType ? '-' : (checkIn || '07:15'),
+                checkOut: isAbsentType ? null : (checkOut || null),
+                method: idx > -1 ? attendanceRecords[idx].method : 'Input Manual Admin',
+                distance: idx > -1 ? attendanceRecords[idx].distance : null,
+                lat: idx > -1 ? attendanceRecords[idx].lat : null,
+                lng: idx > -1 ? attendanceRecords[idx].lng : null,
+                photo: idx > -1 ? attendanceRecords[idx].photo : null,
+                note: note || `Diperbarui oleh Admin (${status})`
+            };
+
+            if (idx > -1) {
+                attendanceRecords[idx] = updatedObj;
+            } else {
+                attendanceRecords.push(updatedObj);
+            }
+
+            saveRecords();
+            closeModal('modal-edit-status');
+            renderAdminDashboard();
+            updateMobileTeacherUI();
+            showToast('Status kehadiran guru berhasil diperbarui!', 'success');
+        }
+
+        function openProofModal(teacherId, dateStr) {
+            const teacher = teachers.find(t => t.id === teacherId);
+            const rec = attendanceRecords.find(r => r.teacherId === teacherId && r.date === dateStr);
+            const body = document.getElementById('proof-modal-body');
+
+            if (!rec) {
+                body.innerHTML = `
+                    <div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800">
+                        <p class="font-bold">${teacher.name}</p>
+                        <p class="mt-1">Guru ini belum melakukan absensi pada tanggal ${formatIndonesianDate(dateStr)} (Status: <strong>Alfa / Belum Absen</strong>).</p>
+                    </div>`;
+            } else {
+                body.innerHTML = `
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between bg-slate-50 p-3 rounded-xl border border-slate-200">
+                            <div>
+                                <p class="font-bold text-slate-900">${teacher.name}</p>
+                                <p class="text-[11px] text-slate-500">${teacher.role}</p>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full font-bold ${getStatusBadgeClasses(rec.status)}">${rec.status}</span>
+                        </div>
+                        ${rec.photo ? `
+                            <div class="rounded-xl overflow-hidden border border-slate-200">
+                                <img src="${rec.photo}" alt="Bukti Selfie" class="w-full h-48 object-cover">
+                            </div>
+                        ` : `
+                            <div class="p-4 rounded-xl bg-slate-100 text-center text-slate-500">
+                                Tidak ada lampiran foto selfie (Metode: ${rec.method})
+                            </div>
+                        `}
+                        <div class="grid grid-cols-2 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                            <div><span class="text-slate-400">Jam Masuk:</span> <strong class="text-slate-800">${rec.checkIn || '-'}</strong></div>
+                            <div><span class="text-slate-400">Jam Pulang:</span> <strong class="text-slate-800">${rec.checkOut || '-'}</strong></div>
+                            <div><span class="text-slate-400">Metode:</span> <strong class="text-slate-800">${rec.method}</strong></div>
+                            <div><span class="text-slate-400">Jarak GPS:</span> <strong class="text-emerald-700">${rec.distance !== null ? rec.distance + ' meter' : '-'}</strong></div>
+                        </div>
+                        <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 text-slate-700">
+                            <strong>Catatan:</strong> ${rec.note || '-'}
+                        </div>
+                    </div>`;
+            }
+
+            document.getElementById('modal-detail-proof').classList.remove('hidden');
+        }
+
+        // --- QR CODE GENERATOR & POSTER ---
+        function renderQRCodes() {
+            const helperBox = document.getElementById('helper-qr-box');
+            const modalBox = document.getElementById('modal-qr-canvas');
+            document.getElementById('helper-qr-token').textContent = currentQRToken;
+            document.getElementById('modal-qr-token-label').textContent = currentQRToken;
+            document.getElementById('modal-qr-date-label').textContent = `Tanggal: ${formatIndonesianDate(getTodayDateString())}`;
+
+            if (helperBox) {
+                helperBox.innerHTML = '';
+                new QRCode(helperBox, {
+                    text: currentQRToken,
+                    width: 66,
+                    height: 66,
+                    colorDark: '#065F46',
+                    colorLight: '#FFFFFF'
+                });
+            }
+
+            if (modalBox) {
+                modalBox.innerHTML = '';
+                new QRCode(modalBox, {
+                    text: currentQRToken,
+                    width: 180,
+                    height: 180,
+                    colorDark: '#065F46',
+                    colorLight: '#FFFFFF'
+                });
+            }
+        }
+
+        function openQRPosterModal() {
+            renderQRCodes();
+            document.getElementById('modal-qr-poster').classList.remove('hidden');
+        }
+
+        function regenerateDailyQR() {
+            const rand = Math.floor(1000 + Math.random() * 9000);
+            currentQRToken = `MIS-PRM-${rand}`;
+            localStorage.setItem(STORAGE_KEY_QR, currentQRToken);
+            renderQRCodes();
+            showToast(`Token QR Code Harian diperbarui menjadi ${currentQRToken}`, 'success');
+        }
+
+        // --- MANAJEMEN DATA GURU ---
+        function openManageTeachersModal() {
+            renderManageTeachersList();
+            document.getElementById('modal-manage-teachers').classList.remove('hidden');
+        }
+
+        function renderManageTeachersList() {
+            const listEl = document.getElementById('manage-teachers-list');
+            listEl.innerHTML = teachers.map(t => `
+                <div class="p-3 flex items-center justify-between hover:bg-slate-50">
+                    <div>
+                        <p class="font-bold text-xs text-slate-900">${t.name}</p>
+                        <p class="text-[11px] text-slate-500">${t.role} • NIP: ${t.nip}</p>
+                    </div>
+                    ${teachers.length > 1 ? `
+                        <button onclick="deleteTeacher('${t.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Hapus Guru">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    ` : ''}
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function addNewTeacher(e) {
+            e.preventDefault();
+            const name = document.getElementById('new-teacher-name').value.trim();
+            const nip = document.getElementById('new-teacher-nip').value.trim();
+            const role = document.getElementById('new-teacher-role').value.trim();
+
+            const newId = 'G' + String(Date.now()).slice(-4);
+            teachers.push({ id: newId, nip, name, role });
+            saveTeachers();
+
+            document.getElementById('new-teacher-name').value = '';
+            document.getElementById('new-teacher-nip').value = '';
+            document.getElementById('new-teacher-role').value = '';
+
+            populateTeacherSelect();
+            renderManageTeachersList();
+            renderAdminDashboard();
+            showToast(`Data guru ${name} berhasil ditambahkan!`, 'success');
+        }
+
+        function deleteTeacher(id) {
+            teachers = teachers.filter(t => t.id !== id);
+            if (activeTeacherId === id && teachers.length > 0) {
+                activeTeacherId = teachers[0].id;
+            }
+            saveTeachers();
+            populateTeacherSelect();
+            updateMobileTeacherUI();
+            renderManageTeachersList();
+            renderAdminDashboard();
+            showToast('Data guru telah dihapus.', 'info');
+        }
+
+        // --- EKSPOR LAPORAN CSV ---
+        function exportAttendanceCSV() {
+            const selectedDate = document.getElementById('admin-date-filter').value || getTodayDateString();
+            let csvContent = "data:text/csv;charset=utf-8,";
+            csvContent += "Tanggal,NIP,Nama Guru,Jabatan,Status Kehadiran,Jam Masuk,Jam Pulang,Metode,Jarak (m),Keterangan\n";
+
+            teachers.forEach(t => {
+                const rec = attendanceRecords.find(r => r.teacherId === t.id && r.date === selectedDate);
+                const status = rec ? rec.status : 'Alfa';
+                const checkIn = rec ? (rec.checkIn || '-') : '-';
+                const checkOut = rec ? (rec.checkOut || '-') : '-';
+                const method = rec ? rec.method : '-';
+                const dist = (rec && rec.distance !== null) ? rec.distance : '-';
+                const note = rec ? `"${(rec.note || '').replace(/"/g, '""')}"` : '"Belum melakukan presensi"';
+
+                csvContent += `${selectedDate},"${t.nip}","${t.name}","${t.role}",${status},${checkIn},${checkOut},"${method}",${dist},${note}\n`;
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `Rekap_Absensi_MIS_Islamiyah_Pariaman_${selectedDate}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            showToast('File laporan CSV berhasil diunduh!', 'success');
+        }
+
+        // =========================================================================
+        // 7. HELPER UI (MODAL, TOAST, BADGE STYLING)
+        // =========================================================================
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function getStatusBadgeClasses(status) {
+            switch (status) {
+                case 'Hadir': return 'bg-emerald-100 text-emerald-800 border border-emerald-200';
+                case 'Terlambat': return 'bg-amber-100 text-amber-800 border border-amber-200';
+                case 'Sakit': return 'bg-rose-100 text-rose-800 border border-rose-200';
+                case 'Izin':
+                case 'Dinas': return 'bg-sky-100 text-sky-800 border border-sky-200';
+                default: return 'bg-red-100 text-red-800 border border-red-200';
+            }
+        }
+
+        function formatIndonesianDate(isoDateStr) {
+            if (!isoDateStr) return '-';
+            const [y, m, d] = isoDateStr.split('-');
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            return `${parseInt(d, 10)} ${months[parseInt(m, 10) - 1]} ${y}`;
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const styles = {
+                success: 'bg-emerald-800 text-white border-emerald-600',
+                error: 'bg-rose-700 text-white border-rose-500',
+                warning: 'bg-amber-600 text-white border-amber-400',
+                info: 'bg-slate-800 text-white border-slate-600'
+            };
+
+            toast.className = `pointer-events-auto max-w-sm px-4 py-3 rounded-xl shadow-lg border text-xs font-semibold flex items-center gap-2.5 transform transition-all duration-300 translate-y-2 opacity-0 ${styles[type] || styles.info}`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // Jalankan inisialisasi saat halaman dimuat
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
